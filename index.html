@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portaria - Grupo Iquine</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary-orange: #E6721C;
+            --white: #FFFFFF;
+            --light-gray: #F4F4F4;
+            --dark-gray: #333333;
+            --shadow: 0 4px 12px rgba(0,0,0,0.15);
+            --success: #28a745;
+            --danger: #d9534f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0;
+            background-color: var(--light-gray);
+            background-image: url('https://i.ibb.co/L5r6Gj0/iquine-logo-overlay.png'); 
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            background-size: 40% auto;
+        }
+
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(244, 244, 244, 0.95); z-index: -1;
+        }
+
+        header {
+            background: white; padding: 1rem 2rem; display: flex;
+            align-items: center; justify-content: space-between; box-shadow: var(--shadow);
+        }
+        .header-info { display: flex; align-items: center; gap: 15px; }
+        .header-info img { height: 50px; }
+
+        main { max-width: 1250px; margin: 2rem auto; padding: 0 1rem; }
+
+        .container {
+            background: white; padding: 1.5rem; border-radius: 12px;
+            box-shadow: var(--shadow); margin-bottom: 2rem;
+        }
+
+        h2 { color: var(--primary-orange); border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+
+        .row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+        .form-group { flex: 1; min-width: 180px; display: flex; flex-direction: column; }
+        label { font-weight: bold; font-size: 0.85rem; margin-bottom: 5px; color: #555; }
+        
+        /* Destaque para campos automáticos */
+        .auto-field { background-color: #fff3e6; font-weight: bold; color: var(--primary-orange); border: 1px solid var(--primary-orange); }
+
+        input { padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+
+        .btn {
+            background: var(--primary-orange); color: white; border: none;
+            padding: 12px 20px; border-radius: 6px; cursor: pointer;
+            font-weight: bold; transition: 0.3s;
+        }
+        .btn:hover { background: #d66518; }
+        .btn-pdf { background: #d9534f; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.85rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: var(--primary-orange); color: white; text-transform: uppercase; }
+        tr:hover { background: #fffcf9; }
+
+        .status-in { color: var(--success); font-weight: bold; }
+        .status-out { color: var(--danger); font-weight: bold; }
+
+        @media (max-width: 768px) { .row { flex-direction: column; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-info">
+        <img src="https://i.ibb.co/M9f2FfV/iquine-logo-square.png" alt="Logo Iquine">
+        <div>
+            <strong style="color: var(--primary-orange); font-size: 1.4rem; display: block;">GRUPO IQUINE</strong>
+            <small style="color: #666;">Sistema de Controle de Portaria</small>
+        </div>
+    </div>
+    <div id="resumo" style="text-align: right;">
+        <div id="relogio-digital" style="font-size: 1.2rem; color: var(--dark-gray); font-weight: bold; margin-bottom: 5px;">00:00:00</div>
+        <div style="font-weight: bold; color: var(--success);">Pessoas no Local: <span id="countDentro">0</span></div>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <h2>Registrar Nova Entrada</h2>
+        <form id="regForm">
+            <div class="row">
+                <div class="form-group"><label>Data Atual:</label><input type="date" id="f-data" class="auto-field" readonly tabindex="-1"></div>
+                <div class="form-group"><label>Hora de Entrada:</label><input type="time" id="f-hora" class="auto-field" readonly tabindex="-1"></div>
+                <div class="form-group"><label>CPF/RG:</label><input type="text" id="f-doc" placeholder="Digite o documento" required></div>
+            </div>
+            <div class="row">
+                <div class="form-group" style="flex:2"><label>Nome Completo:</label><input type="text" id="f-nome" placeholder="Nome do visitante" required></div>
+                <div class="form-group"><label>Empresa:</label><input type="text" id="f-emp" placeholder="Opcional"></div>
+            </div>
+            <div class="row">
+                <div class="form-group"><label>Autorizado por:</label><input type="text" id="f-aut" required></div>
+                <div class="form-group"><label>Destino Interno:</label><input type="text" id="f-dest" placeholder="Ex: Galpão A" required></div>
+                <div class="form-group"><label>Veículo (Placa):</label><input type="text" id="f-veic" placeholder="Opcional"></div>
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">Confirmar Entrada</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; margin-bottom: 10px;">
+            <h2 style="margin:0; border:none">Movimentação Diária</h2>
+            <button onclick="gerarPDF()" class="btn btn-pdf">📄 Baixar Relatório em PDF</button>
+        </div>
+        
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Visitante / Documento</th>
+                        <th>Empresa</th>
+                        <th>Destino</th>
+                        <th>Entrada</th>
+                        <th>Saída</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    let registros = JSON.parse(localStorage.getItem('iq_portaria_v6')) || [];
+
+    // FUNÇÃO QUE ATUALIZA O RELÓGIO E OS CAMPOS AUTOMÁTICOS EM TEMPO REAL
+    function atualizarRelogio() {
+        const agora = new Date();
+        
+        // Atualiza o relógio visual no cabeçalho
+        const tempoFormatado = agora.toLocaleTimeString('pt-BR');
+        document.getElementById('relogio-digital').innerText = tempoFormatado;
+
+        // Preenche automaticamente os campos do formulário
+        const dataISO = agora.toISOString().split('T')[0];
+        const horaMinuto = agora.toTimeString().split(' ')[0].substring(0,5);
+        
+        document.getElementById('f-data').value = dataISO;
+        document.getElementById('f-hora').value = horaMinuto;
+    }
+
+    // Executa a cada 1 segundo
+    setInterval(atualizarRelogio, 1000);
+
+    function atualizarSistema() {
+        localStorage.setItem('iq_portaria_v6', JSON.stringify(registros));
+        render();
+    }
+
+    document.getElementById('regForm').onsubmit = function(e) {
+        e.preventDefault();
+        // Captura os valores exatamente no momento do clique
+        const novoRegistro = {
+            id: Date.now(),
+            data: document.getElementById('f-data').value,
+            hora: document.getElementById('f-hora').value,
+            nome: document.getElementById('f-nome').value,
+            doc: document.getElementById('f-doc').value,
+            emp: document.getElementById('f-emp').value,
+            aut: document.getElementById('f-aut').value,
+            dest: document.getElementById('f-dest').value,
+            veic: document.getElementById('f-veic').value,
+            saida: null
+        };
+        registros.push(novoRegistro);
+        atualizarSistema();
+        this.reset();
+        atualizarRelogio(); // Reseta para a hora atual após limpar o form
+    };
+
+    function registrarSaida(id) {
+        const horaSaida = new Date().toTimeString().split(' ')[0].substring(0,5);
+        registros = registros.map(r => r.id === id ? {...r, saida: horaSaida} : r);
+        atualizarSistema();
+    }
+
+    function render() {
+        const corpo = document.getElementById('tabelaBody');
+        corpo.innerHTML = '';
+        const ativos = registros.filter(r => !r.saida).length;
+        document.getElementById('countDentro').innerText = ativos;
+
+        registros.slice().reverse().forEach(r => {
+            const tr = document.createElement('tr');
+            const dataBR = r.data.split('-').reverse().join('/');
+            tr.innerHTML = `
+                <td>${dataBR}</td>
+                <td><strong>${r.nome.toUpperCase()}</strong><br><small>${r.doc}</small></td>
+                <td>${r.emp || '-'}</td>
+                <td>${r.dest}</td>
+                <td class="status-in">${r.hora}</td>
+                <td class="${r.saida ? 'status-out' : ''}">${r.saida || 'NO LOCAL'}</td>
+                <td>${r.saida ? '✅' : `<button class="btn" style="padding:6px 10px; font-size:11px; background:var(--danger)" onclick="registrarSaida(${r.id})">DAR SAÍDA</button>`}</td>
+            `;
+            corpo.appendChild(tr);
+        });
+    }
+
+    function gerarPDF() {
+        if(registros.length === 0) return alert("Não há dados.");
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('l', 'mm', 'a4');
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        doc.setFontSize(18); doc.setTextColor(230, 114, 28);
+        doc.text("GRUPO IQUINE - RELATÓRIO DE MOVIMENTAÇÃO", 14, 15);
+        doc.setFontSize(10); doc.setTextColor(100);
+        doc.text(`Extraído em: ${hoje}`, 14, 22);
+        const dados = registros.map(r => [r.data.split('-').reverse().join('/'), r.nome.toUpperCase(), r.doc, (r.emp || '-').toUpperCase(), r.dest.toUpperCase(), r.hora, r.saida || 'NO LOCAL']);
+        doc.autoTable({ head: [['DATA', 'NOME', 'DOC', 'EMPRESA', 'DESTINO', 'ENTRADA', 'SAÍDA']], body: dados, startY: 28, styles: { fontSize: 8 }, headStyles: { fillColor: [230, 114, 28] }, theme: 'grid' });
+        doc.save(`relatorio_iquine_${hoje.replace(/\//g, '-')}.pdf`);
+    }
+
+    atualizarRelogio();
+    render();
+</script>
+</body>
+</html>
